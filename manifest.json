@@ -1,0 +1,15 @@
+{
+  "name": "Mi Recibo · Planta",
+  "short_name": "Mi Recibo",
+  "description": "Calculadora de sueldo para los compañeros de planta. Estimación no oficial.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3ec98",
+  "theme_color": "#111111",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
