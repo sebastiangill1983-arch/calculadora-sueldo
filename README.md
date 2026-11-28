@@ -17,7 +17,8 @@ Calculadora de sueldo para los compañeros de planta. Cada uno carga su sueldo b
 - **Datos cifrados** y guardados solo en el celular de cada usuario.
 - **Ocultar montos** con un toque, para usar la app con gente alrededor.
 - **PWA instalable**: se agrega a la pantalla de inicio y funciona sin conexión.
-- **Ajustes editables**: tope de aportes, Ganancias, adicional por feriado, % de horas polvo y cuota sindical.
+- **Estimación de Ganancias** con las tablas de ARCA (cálculo acumulado anual).
+- **Ajustes editables**: tope de aportes, adicional por feriado, % de horas polvo y cuota sindical.
 
 ---
 
@@ -63,7 +64,24 @@ Horas polvo = 9 × días trabajados (lun a vie)
 | Ley 19032 (PAMI) | 3% |
 | Obra Social + ANSSAL | 3% (2,55% + 0,45%) |
 
-Los aportes se calculan sobre el bruto **con tope** (base máxima imponible, editable en Ajustes). La cuota sindical y el Impuesto a las Ganancias se cargan a mano, porque dependen de cada persona.
+Los aportes se calculan sobre el bruto **con tope** (base máxima imponible, editable en Ajustes). La cuota sindical se carga a mano.
+
+### Impuesto a las Ganancias (estimado)
+
+Se replica el método de retención de 4ta categoría (RG 4003), que es **acumulado en el año**:
+
+```
+Base acumulada  = base del recibo anterior + bruto del mes
+Deducciones     = (no imponible + deducción especial + cónyuge + hijos) acumulados al mes
+                  + otras deducciones de SIRADIG
+Impuesto acum.  = escala del art. 94 acumulada al mes, aplicada a (base − deducciones)
+Retención del mes = impuesto acumulado de este mes − impuesto acumulado del mes anterior
+```
+
+- Usa las tablas de ARCA de 2026: los valores acumulados a agosto y el ajuste semestral por IPC (16,85% en el 2.º semestre) para obtener cualquier mes.
+- Cada usuario copia del recibo anterior **un solo número**: la base de la línea "499 - Impuesto Ingresos Personales".
+- También se puede desactivar y cargar el monto a mano.
+- **No incluye** aguinaldo ni casos especiales. **Las tablas se actualizan en enero y julio**: hay que cambiar el objeto `GAN` en `index.html`.
 
 ### Ejemplo (básico de $1.920.000, valor hora $10.000)
 
@@ -81,6 +99,7 @@ Las reglas se validaron contra dos fuentes reales:
 
 1. **Planilla de cálculo de horas extras usada en planta**: los totales de sábado, domingo y feriado coinciden **al centavo**.
 2. **Un recibo de sueldo real**: las horas polvo coinciden exactas y el neto calculado difiere en **menos de $10** sobre varios millones. La diferencia viene del redondeo del Adicional por Feriado, que la empresa calcula con un promedio.
+3. **Ganancias**: con la base acumulada del mismo recibo, la retención estimada quedó a **un 5%** de la real, sin cargar deducciones de SIRADIG.
 
 ---
 
