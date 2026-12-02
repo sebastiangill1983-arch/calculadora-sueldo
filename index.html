@@ -226,6 +226,13 @@ function impuestoAcum(base,m,S){
   for(const [desde,fijo,pct] of GAN.escala){if(x>desde*k)t=fijo*k+pct*(x-desde*k)}
   return t;
 }
+// Datos intermedios para explicarle al usuario de dónde sale el número
+function ganDetalle(S,bruto){
+  const m=S.gMes,ant=m>1?S.gBaseAnt:0,base=ant+bruto;
+  const k=factorMes(m)/factorMes(GAN.mesRef);
+  const ded=(GAN.mni+GAN.especial+(S.gConyuge?GAN.conyuge:0)+S.gHijos*GAN.hijo)*k+S.gSiradig;
+  return {base,ded,sujeta:base-ded};
+}
 function ganancias(S,bruto){
   if(!S.gAuto)return S.ganancias;
   const m=S.gMes,ant=m>1?S.gBaseAnt:0;
@@ -254,7 +261,7 @@ function calcular(S){
     ['Ley 19032 (PAMI)','3%',-base*.03],
     ['Obra Social + ANSSAL','3%',-base*.03],
     ['Cuota sindical',S.sindPct+'%',-bruto*S.sindPct/100],
-    ['Impuesto a las Ganancias',S.gAuto?'est.':'a mano',-ganancias(S,bruto)]
+    ['Impuesto a las Ganancias',S.gAuto?'est.':'a mano',-ganancias(S,bruto)||0]
   ];
   const tdesc=descuentos.reduce((a,l)=>a+l[2],0);
   return {h,lineas,bruto,descuentos,tdesc,neto:bruto+tdesc};
@@ -386,14 +393,22 @@ function render(){
   $('vhora').textContent=fmt(r.h);
   $('neto').textContent=fmt(r.neto);$('bruto').textContent=fmt(r.bruto);$('desc').textContent=fmt(-r.tdesc);
   const tr=(l,cls)=>`<tr class="${cls||(l[2]<0?'neg':'')}"><td>${l[0]}</td><td class="n">${typeof l[1]==='number'?fnum(l[1]):l[1]}</td><td class="n">${fmt(l[2])}</td></tr>`;
-  $('detalle').innerHTML=r.lineas.filter(l=>l[2]).map(l=>tr(l)).join('')+tr(['Sueldo bruto','',r.bruto],'tot')+r.descuentos.filter(l=>l[2]).map(l=>tr(l)).join('')+tr(['Sueldo neto','',r.neto],'tot');
+  $('detalle').innerHTML=r.lineas.filter(l=>l[2]).map(l=>tr(l)).join('')+tr(['Sueldo bruto','',r.bruto],'tot')+r.descuentos.filter(l=>l[2]||l[0]==='Impuesto a las Ganancias').map(l=>tr(l)).join('')+tr(['Sueldo neto','',r.neto],'tot');
   const av=[];
   if(!S.basico)av.push('Empezá cargando tu sueldo básico.');
   if(S.tope&&r.bruto>S.tope)av.push('Los aportes se calculan sobre el tope de base imponible, no sobre todo el bruto.');
   $('gAutoBox').hidden=!S.gAuto;$('gManBox').hidden=S.gAuto;
   const viejas=new Date().getFullYear()>GAN.anio;
-  $('gNota').textContent=S.gAuto?(S.gMes>1&&!S.gBaseAnt?'Cargá la base acumulada del recibo anterior: sin ella la estimación da de menos.':'Estimación con las tablas de ARCA de '+GAN.anio+'. No incluye aguinaldo ni casos especiales.')+(viejas?' ⚠️ Las tablas pueden estar desactualizadas.':''):'';
+  let gTxt='';
+  if(S.gAuto){
+    const d=ganDetalle(S,r.bruto),mesN=$('gMes').options[S.gMes-1].text;
+    if(S.gMes>1&&!S.gBaseAnt)gTxt='Cargá la base acumulada del recibo anterior: sin ella la estimación da $0 o de menos.';
+    else gTxt='Cuenta: base acumulada '+fmt(d.base)+' − deducciones acumuladas a '+mesN+' '+fmt(d.ded)+' = '+(d.sujeta>0?'ganancia sujeta '+fmt(d.sujeta)+'.':'no supera el mínimo: este mes no corresponde retención.')+' Tablas de ARCA de '+GAN.anio+'; no incluye aguinaldo ni casos especiales.';
+    if(viejas)gTxt+=' ⚠️ Las tablas pueden estar desactualizadas.';
+  }
+  $('gNota').textContent=gTxt;
   if(S.gAuto&&S.gMes>1&&!S.gBaseAnt&&S.basico)av.push('Ganancias: falta la base acumulada del recibo anterior.');
+  else if(S.gAuto&&S.basico&&!ganancias(S,r.bruto))av.push('Ganancias da $0: abrí el bloque "Impuesto a las Ganancias" para ver la cuenta.');
   if(!S.gAuto&&!S.ganancias&&S.basico)av.push('Sin Ganancias cargado: si te lo descuentan, el neto real va a ser menor.');
   av.push('Es una estimación: el recibo oficial puede variar por redondeos o conceptos que no están acá.');
   $('aviso').textContent=av.join(' ');
