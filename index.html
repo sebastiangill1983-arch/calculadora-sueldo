@@ -146,7 +146,7 @@ footer b{color:#fff}
       <div id="counters"></div>
 
       <details>
-        <summary>Horas sueltas y descuentos de horas</summary>
+        <summary>Horas sueltas, nocturnas y descuentos</summary>
         <div id="loose"></div>
       </details>
       <details>
@@ -169,6 +169,14 @@ footer b{color:#fff}
         <p class="note" id="gNota"></p>
       </details>
 
+      <details id="varBox">
+        <summary>Adicional variable (promedio 6 meses)</summary>
+        <div class="card"><span><span class="t">Variable de este mes</span><span class="h">Extras, simples, polvo y nocturnas</span></span><b id="varMes">$ 0</b></div>
+        <div id="histBox"></div>
+        <div class="card"><span><span class="t">Promedio (÷ 6)</span><span class="h">Lo que da el adicional variable</span></span><b id="varProm">$ 0</b></div>
+        <p class="note">Al tocar "Nuevo mes", la app guarda la variable del mes que termina y descarta la más vieja. También podés cargar los meses anteriores a mano, mirando tus recibos.</p>
+      </details>
+
       <h2 class="cond">Detalle</h2>
       <table><tbody id="detalle"></tbody></table>
       <p class="note" id="aviso"></p>
@@ -188,6 +196,7 @@ footer b{color:#fff}
    Feriado trabajado = 9 h al 100% (además del Adic. Feriado)
    Adic. Feriado = se cobra por cada feriado del mes, vayas o no
    Horas polvo (20%) = 9 h por día de semana trabajado + extras ponderadas (50% x1,5 / 100% x2)
+   Nocturnas: hora normal de noche +40%; extra 50% nocturna = hora x 2,10; extra 100% nocturna = hora x 2,80
    Aportes (17%) sobre el bruto, con tope de base imponible */
 const COUNTERS=[
   {id:'dias',t:'Días trabajados',h:'Lunes a viernes'},
@@ -200,7 +209,12 @@ const LOOSE=[
   {id:'he50',t:'Horas extras 50%',h:'Además de los sábados'},
   {id:'he100',t:'Horas extras 100%',h:'Además de sábados, domingos y feriados'},
   {id:'simples',t:'Horas simples',h:'Además de sábados y domingos'},
-  {id:'descHoras',t:'Horas descontadas',h:'Llegadas tarde, faltas parciales'}
+  {id:'noct',t:'Horas nocturnas',h:'Horas normales de noche: +40% de la hora'},
+  {id:'he50n',t:'Extras 50% nocturnas',h:'Hora × 2,10'},
+  {id:'he100n',t:'Extras 100% nocturnas',h:'Hora × 2,80'},
+  {id:'descHoras',t:'Horas descontadas',h:'Llegadas tarde, faltas parciales'},
+  {id:'descDias',t:'Días descontados',h:'Bruto ÷ 30 por cada día'},
+  {id:'vacDias',t:'Días de vacaciones',h:'Suma el plus vacacional'}
 ];
 const SETTINGS=[
   {id:'tope',t:'Tope base de aportes',h:'Base máxima imponible'},
@@ -208,7 +222,7 @@ const SETTINGS=[
   {id:'polvoPct',t:'Adic. Horas Polvo (%)',h:'Sobre el valor hora',sm:1},
   {id:'sindPct',t:'Cuota sindical (%)',h:'0 si no tenés',sm:1}
 ];
-const DEF={gAuto:true,gMes:new Date().getMonth()+1,gBaseAnt:0,gConyuge:false,gHijos:0,gSiradig:0,ganancias:0,basico:0,dias:20,sab:0,dom:0,ferMes:0,ferTrab:0,he50:0,he100:0,simples:0,descHoras:0,tope:4861685.36,ganancias:0,hsFeriado:7.45,polvoPct:20,polvo:true,sindPct:0,oculto:false};
+const DEF={gAuto:true,gMes:new Date().getMonth()+1,gBaseAnt:0,gConyuge:false,gHijos:0,gSiradig:0,ganancias:0,basico:0,dias:20,sab:0,dom:0,ferMes:0,ferTrab:0,he50:0,he100:0,simples:0,noct:0,he50n:0,he100n:0,descHoras:0,descDias:0,vacDias:0,hist:[0,0,0,0,0,0],tope:4861685.36,ganancias:0,hsFeriado:7.45,polvoPct:20,polvo:true,sindPct:0,oculto:false};
 
 /* ================= Impuesto a las Ganancias (4ta categoría) =================
    Tablas ARCA 2026 (RG 4003). Valores ACUMULADOS a agosto 2026, de donde se sacan los
@@ -244,16 +258,26 @@ function calcular(S){
   const hs50=7*S.sab+S.he50;
   const hs100=2*S.sab+9*S.dom+9*S.ferTrab+S.he100;
   const hsSimp=2*S.sab+9*S.dom+S.simples;
-  const hsPolvo=S.polvo&&S.basico?9*S.dias+hs50*1.5+hs100*2:0;
+  // Polvo = horas normales + extras 50% × 1,5 + extras 100% × 2 (las nocturnas cuentan igual que su tipo de extra)
+  const hsPolvo=S.polvo&&S.basico?9*S.dias+(hs50+S.he50n)*1.5+(hs100+S.he100n)*2:0;
   const lineas=[
     ['Sueldo básico',30,S.basico],
     ['Descuento de horas',S.descHoras,-S.descHoras*h],
     ['Adic. Horas Simples',hsSimp,hsSimp*h],
     ['Horas Extras 50%',hs50,hs50*h*1.5],
     ['Horas Extras 100%',hs100,hs100*h*2],
+    ['Adic. Horas Nocturnas',S.noct,S.noct*h*0.4],
+    ['Horas Extras 50% Nocturnas',S.he50n,S.he50n*h*2.1],
+    ['Horas Extras 100% Nocturnas',S.he100n,S.he100n*h*2.8],
     ['Adic. Horas Polvo',hsPolvo,hsPolvo*h*S.polvoPct/100],
-    ['Adic. Feriados',S.ferMes,S.ferMes*h*S.hsFeriado]
+    ['Adic. Feriados',S.ferMes,S.ferMes*h*S.hsFeriado],
+    ['Plus Vacacional',S.vacDias,S.vacDias*(S.basico/25-S.basico/30)]
   ];
+  // Variable del mes (para el adicional variable): extras, simples, polvo y nocturnas
+  const variable=lineas.filter(l=>/Extras|Simples|Polvo|Nocturnas/.test(l[0])).reduce((a,l)=>a+l[2],0);
+  // Descuento de día = bruto ÷ 30 × días (sobre el bruto antes de este descuento)
+  const brutoPrevio=lineas.reduce((a,l)=>a+l[2],0);
+  lineas.push(['Descuento de días',S.descDias,-brutoPrevio/30*S.descDias]);
   const bruto=lineas.reduce((a,l)=>a+l[2],0);
   const base=Math.min(bruto,S.tope||bruto);
   const descuentos=[
@@ -264,7 +288,7 @@ function calcular(S){
     ['Impuesto a las Ganancias',S.gAuto?'est.':'a mano',-ganancias(S,bruto)||0]
   ];
   const tdesc=descuentos.reduce((a,l)=>a+l[2],0);
-  return {h,lineas,bruto,descuentos,tdesc,neto:bruto+tdesc};
+  return {h,lineas,bruto,descuentos,tdesc,neto:bruto+tdesc,variable};
 }
 
 /* ================= Cifrado (Web Crypto) =================
@@ -346,7 +370,7 @@ function abrir(){pin='';$('pinMsg').textContent='';$('pinView').hidden=true;$('m
 $('lock').addEventListener('click',bloquear);
 // Si la app queda en segundo plano más de 5 minutos, pide el PIN otra vez
 let ocultoDesde=0;
-document.addEventListener('visibilitychange',()=>{if(document.hidden)ocultoDesde=Date.now();else if(KEY&&ocultoDesde&&Date.now()-ocultoDesde>300000)bloquear()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){ocultoDesde=Date.now();if(saveT){clearTimeout(saveT);if(KEY)cifrar(KEY,SALT,S).then(v=>lsSet(VAULT,v))}}else if(KEY&&ocultoDesde&&Date.now()-ocultoDesde>300000)bloquear()});
 
 /* ================= Recibo ================= */
 const OJO_ABIERTO='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -365,6 +389,8 @@ $('settings').innerHTML=SETTINGS.map(fila).join('')+'<div class="card"><span cla
 
 const NUMS=['basico',...LOOSE.map(c=>c.id),...SETTINGS.map(c=>c.id),'gBaseAnt','gHijos','gSiradig','ganancias'];
 function cargarCampos(){
+  if(!Array.isArray(S.hist)||S.hist===DEF.hist)S.hist=[...(Array.isArray(S.hist)?S.hist:[]),0,0,0,0,0,0].slice(0,6);
+  S.hist.forEach((v,i)=>{$('h'+i).value=v?fnum(v):''});
   NUMS.forEach(id=>{$(id).value=S[id]?fnum(S[id]):''});
   $('polvo').checked=S.polvo;$('gAuto').checked=S.gAuto;$('gConyuge').checked=S.gConyuge;$('gMes').value=S.gMes;
 }
@@ -382,15 +408,20 @@ $('counters').addEventListener('click',e=>{
   guardar();render();
 });
 $('eye').addEventListener('click',()=>{S.oculto=!S.oculto;guardar();render()});
-$('nuevoMes').addEventListener('click',()=>{['sab','dom','ferMes','ferTrab',...LOOSE.map(c=>c.id)].forEach(k=>S[k]=0);guardar();cargarCampos();render()});
+$('histBox').innerHTML=[1,2,3,4,5,6].map(n=>`<div class="card"><span><span class="t">Hace ${n} ${n>1?'meses':'mes'}</span></span><input class="num" id="h${n-1}" inputmode="decimal" autocomplete="off" aria-label="Variable de hace ${n} meses"></div>`).join('');
+[0,1,2,3,4,5].forEach(i=>$('h'+i).addEventListener('input',()=>{S.hist[i]=parse($('h'+i).value);guardar();render()}));
+$('nuevoMes').addEventListener('click',()=>{S.hist=[calcular(S).variable,...S.hist].slice(0,6);['sab','dom','ferMes','ferTrab',...LOOSE.map(c=>c.id)].forEach(k=>S[k]=0);guardar();cargarCampos();render()});
 
 function render(){
+  if(!Array.isArray(S.hist)||S.hist===DEF.hist)S.hist=[0,0,0,0,0,0];
   COUNTERS.forEach(c=>$('o_'+c.id).textContent=S[c.id]);
   const r=calcular(S);
   $('eye').innerHTML=S.oculto?OJO_CERRADO:OJO_ABIERTO;
   $('eye').setAttribute('aria-label',S.oculto?'Mostrar montos':'Ocultar montos');
   NUMS.forEach(id=>{$(id).type=S.oculto?'password':'text'});
+  [0,1,2,3,4,5].forEach(i=>{$('h'+i).type=S.oculto?'password':'text'});
   $('vhora').textContent=fmt(r.h);
+  $('varMes').textContent=fmt(r.variable);$('varProm').textContent=fmt(S.hist.reduce((x,y)=>x+y,0)/6);
   $('neto').textContent=fmt(r.neto);$('bruto').textContent=fmt(r.bruto);$('desc').textContent=fmt(-r.tdesc);
   const tr=(l,cls)=>`<tr class="${cls||(l[2]<0?'neg':'')}"><td>${l[0]}</td><td class="n">${typeof l[1]==='number'?fnum(l[1]):l[1]}</td><td class="n">${fmt(l[2])}</td></tr>`;
   $('detalle').innerHTML=r.lineas.filter(l=>l[2]).map(l=>tr(l)).join('')+tr(['Sueldo bruto','',r.bruto],'tot')+r.descuentos.filter(l=>l[2]||l[0]==='Impuesto a las Ganancias').map(l=>tr(l)).join('')+tr(['Sueldo neto','',r.neto],'tot');

@@ -36,6 +36,9 @@ Valor hora = Sueldo básico ÷ 192
 | Hora extra 50% | hora × 1,5 |
 | Hora extra 100% | hora × 2 |
 | Hora polvo | hora × 20% |
+| Hora nocturna (normal) | hora × 40% (adicional) |
+| Hora extra 50% nocturna | hora × 2,10 |
+| Hora extra 100% nocturna | hora × 2,80 |
 
 ### Jornadas especiales
 
@@ -55,6 +58,18 @@ Horas polvo = 9 × días trabajados (lun a vie)
             + horas al 50% × 1,5
             + horas al 100% × 2
 ```
+
+Las extras nocturnas suman horas polvo igual que su tipo de extra (50% × 1,5 / 100% × 2).
+
+### Otros conceptos
+
+| Concepto | Cálculo |
+|---|---|
+| Plus vacacional | (básico ÷ 25 − básico ÷ 30) × días de vacaciones |
+| Descuento de días | bruto ÷ 30 × días a descontar (bruto antes de este descuento) |
+| Adicional variable | promedio de los últimos 6 meses de extras, simples, polvo y nocturnas (suma ÷ 6) |
+
+La app guarda la variable de cada mes al tocar "Nuevo mes" y calcula el promedio; los meses anteriores también se pueden cargar a mano.
 
 ### Descuentos
 

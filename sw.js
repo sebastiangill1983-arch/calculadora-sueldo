@@ -1,6 +1,6 @@
 // Service worker de Mi Recibo: guarda la app para que funcione sin conexión.
 // Cambiá VERSION cada vez que subas un index.html nuevo, así los celulares se actualizan.
-const VERSION = 'mi-recibo-v4';
+const VERSION = 'mi-recibo-v6';
 const ARCHIVOS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
